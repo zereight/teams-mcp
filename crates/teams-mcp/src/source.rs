@@ -1,7 +1,7 @@
 //! What the MCP tools read from: the local cache, and the sync engine for what the cache lacks.
 //!
 //! Follows rusty-teams' `AppSource` (crates/app-state/src/agent_api/source.rs, MIT,
-//! (c) Daniel Däschle) without the window. Creating meetings is left out: this build is read-only.
+//! (c) Daniel Däschle) without the window. Creating meetings is left out.
 
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;

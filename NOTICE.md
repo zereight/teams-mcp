@@ -10,3 +10,4 @@ Copyright (c) 2026 Daniel Däschle, MIT License (see `LICENSE`), taken at commit
 | `crates/core`, `crates/graph`, `crates/mcp`, `crates/session`, `crates/store` | same paths | none |
 | `crates/teams-mcp/src/extras.rs`, `image_scale.rs` | `crates/app-base/src/agent_api` | unit tests removed |
 | `crates/teams-mcp/src/source.rs`, `host.rs` | modelled on `crates/app-state/src/agent_api/source.rs` and `crates/app/src/linux_browser.rs` | rewritten without the window |
+| `crates/teams-mcp/src/writer.rs` | modelled on `crates/cli/src/chat_commands.rs` (`send`, `react`) | rewritten around a review dialog |

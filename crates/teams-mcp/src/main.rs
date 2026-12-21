@@ -1,13 +1,15 @@
 //! teams-mcp: a local MCP server for Microsoft Teams, without a window.
 //!
 //! It signs in through a browser it starts with its own profile, keeps a local cache in step with
-//! Teams, and serves that cache to agents over MCP on 127.0.0.1. This build is read-only.
+//! Teams, and serves that cache to agents over MCP on 127.0.0.1. Writing is off unless asked for,
+//! and then each message is confirmed in a dialog (see `writer`).
 
 mod extras;
 mod host;
 mod image_scale;
 mod source;
 mod sync;
+mod writer;
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -35,7 +37,7 @@ const SESSION_RETRY: Duration = Duration::from_secs(5);
 #[command(
     name = "teams-mcp",
     version,
-    about = "Local MCP server for Microsoft Teams (read-only)"
+    about = "Local MCP server for Microsoft Teams, without a window"
 )]
 struct Arguments {
     /// Where the cache and the access token live. Default: the user's data folder, `teams-mcp`.
@@ -76,6 +78,14 @@ struct ServeArguments {
     /// Let agents read meeting transcripts.
     #[arg(long)]
     transcripts: bool,
+    /// Let agents write messages and reactions. Each one is shown in a dialog first, with Send
+    /// and Discard (macOS).
+    #[arg(long)]
+    write: bool,
+    /// Conversations where agents write without the dialog: ids separated by commas. Needs
+    /// --write.
+    #[arg(long, value_delimiter = ',', requires = "write")]
+    write_direct: Vec<String>,
     /// The browser to sign in with: a name from `teams-mcp browsers` ("chrome", "zen") or a
     /// path. Default: an installed Chromium browser, else a Firefox-based one.
     #[arg(long)]
@@ -93,6 +103,8 @@ impl Default for ServeArguments {
             channels: "none".to_owned(),
             calendar: false,
             transcripts: false,
+            write: false,
+            write_direct: Vec::new(),
             browser: None,
             browser_port: DEFAULT_BROWSER_PORT,
         }
@@ -113,15 +125,15 @@ fn access(value: &str) -> Access {
     }
 }
 
-/// What agents may do. Writing stays off whatever the flags say: there is no window to review a
-/// draft in.
+/// What agents may do. Review stays on: a draft is sent by the dialog's Send, or without it only
+/// in a conversation named with --write-direct. Creating meetings stays off.
 fn policy(arguments: &ServeArguments) -> AgentPolicy {
     AgentPolicy {
         enabled: true,
         port: arguments.port,
         chats: access(&arguments.chats),
         channels: access(&arguments.channels),
-        write: false,
+        write: arguments.write,
         review: true,
         calendar: arguments.calendar,
         transcripts: arguments.transcripts,
@@ -171,9 +183,8 @@ async fn serve(store: Arc<Store>, arguments: ServeArguments) -> BoxedResult<()> 
             "teams-mcp: no conversation is allowed yet; pass --chats and --channels (all, or ids)"
         );
     }
-    // The hub's window events have no window to go to.
+    // Drafts wait here until Teams is connected; then the writer shows or sends them.
     let (ui, mut ui_events) = tokio::sync::mpsc::unbounded_channel();
-    tokio::spawn(async move { while ui_events.recv().await.is_some() {} });
     let hub = AgentHub::new(store.clone(), policy, ui);
     let token = mcp::load_or_create_token(&store)?;
     let source = Arc::new(HeadlessSource::new(store.clone()));
@@ -196,6 +207,29 @@ async fn serve(store: Arc<Store>, arguments: ServeArguments) -> BoxedResult<()> 
     source.set_engine(engine.clone());
     eprintln!("teams-mcp: connected to Teams");
 
+    if arguments.write {
+        let direct: std::collections::BTreeSet<String> = arguments
+            .write_direct
+            .iter()
+            .map(|id| id.trim().to_owned())
+            .filter(|id| !id.is_empty())
+            .collect();
+        eprintln!(
+            "teams-mcp: writing is on, {} conversation(s) without the dialog",
+            direct.len()
+        );
+        tokio::spawn(writer::run(
+            writer::Writer {
+                hub: hub.clone(),
+                engine: engine.clone(),
+                store: store.clone(),
+                direct: Arc::new(direct),
+            },
+            ui_events,
+        ));
+    } else {
+        tokio::spawn(async move { while ui_events.recv().await.is_some() {} });
+    }
     tokio::spawn(sync::announce_loop(
         engine.clone(),
         hub.clone(),

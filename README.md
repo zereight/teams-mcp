@@ -1,6 +1,6 @@
 # teams-mcp
 
-A local MCP server for Microsoft Teams, without a window. Read-only.
+A local MCP server for Microsoft Teams, without a window. Read-only unless you pass `--write`.
 
 It signs in through a browser it starts with its own profile, keeps a local SQLite cache in step
 with Teams, and serves that cache to agents over MCP on `127.0.0.1`. No app registration, no
@@ -50,6 +50,8 @@ Needs Rust 1.93+ and Chrome, Chromium, Edge, Brave, Firefox or Zen.
 | `--chats`, `--channels` | `none` | `all`, `none`, or ids separated by commas |
 | `--calendar` | off | `list_meetings`, `find_availability` |
 | `--transcripts` | off | `get_transcript` |
+| `--write` | off | Agents may write messages and reactions; each one asks in a dialog first (macOS) |
+| `--write-direct` | none | Conversation ids, separated by commas, where agents write without the dialog |
 | `--browser` | a Chromium browser, else Firefox-based | Name from `teams-mcp browsers` (`chrome`, `zen`) or a path |
 | `--data-dir` | user data folder, `teams-mcp` | Cache and token |
 
@@ -64,8 +66,28 @@ Read: `list_chats`, `list_channels`, `read_messages`, `recent_messages`, `search
 `get_image`, `wait_for_event`, and with their flags `list_meetings`, `find_availability`,
 `get_transcript`.
 
-Writing (`write_message`, `add_reaction`, `create_meeting`) is switched off: the tools exist and
-refuse. Review of a draft needs a place to show it, and this build has none.
+## Writing
+
+Off by default: `write_message` and `add_reaction` exist and refuse.
+
+With `--write`, what an agent writes becomes a draft. A macOS dialog shows where it goes and its
+text, with **Discard** and **Send**. Only a click on Send sends it; closing the dialog, Escape, and
+ten minutes without an answer discard it. The agent learns the outcome through `wait_for_event`.
+
+```bash
+# every message asks first
+./target/release/teams-mcp serve --chats all --channels all --write
+
+# the chat with yourself goes out without asking, everything else asks
+./target/release/teams-mcp serve --chats all --channels all --write --write-direct 48:notes
+```
+
+`--write-direct` names the conversations that skip the dialog. Nothing in them is reviewed, so
+keep the list to places where a wrong message costs nothing. There is no switch that turns the
+dialog off everywhere.
+
+Not supported yet: images in a message, the quote of the answered message in a chat reply (the
+reply is sent as a plain message), `create_meeting`, and the dialog outside macOS.
 
 ## Where things are
 
