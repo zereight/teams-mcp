@@ -1,0 +1,77 @@
+# teams-mcp
+
+A local MCP server for Microsoft Teams, without a window. Read-only.
+
+It signs in through a browser it starts with its own profile, keeps a local SQLite cache in step
+with Teams, and serves that cache to agents over MCP on `127.0.0.1`. No app registration, no
+tokens on disk.
+
+> Unofficial, not affiliated with Microsoft. It uses the same web APIs as the Teams web app, which
+> can change at any time. Check your organization's policy before using a work account.
+
+## How it works
+
+1. `teams-mcp` starts a Chromium browser (or Firefox) with a profile of its own. The first run
+   shows the window so you can sign in to Teams; afterwards the browser runs hidden.
+2. A script inside the Teams page hands over a short-lived access token per API. Tokens stay in
+   memory. The Microsoft session stays in the browser profile.
+3. Rust calls Graph and the Teams chat service itself, listens on the Trouter socket for
+   changes, and writes what it reads to the cache.
+4. MCP tools read the cache.
+
+## Build
+
+```bash
+cargo build --release -p teams-mcp
+```
+
+Needs Rust 1.93+ and Chrome, Chromium, Edge, Brave, Firefox or Zen.
+
+## Run
+
+```bash
+# everything readable
+./target/release/teams-mcp serve --chats all --channels all
+
+# only some conversations (ids as list_chats / list_channels print them)
+./target/release/teams-mcp serve --chats "19:abc@thread.v2" --channels none
+
+# the bearer token MCP clients send
+./target/release/teams-mcp token
+```
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--port` | `40616` | Loopback port of the MCP server |
+| `--chats`, `--channels` | `none` | `all`, `none`, or ids separated by commas |
+| `--calendar` | off | `list_meetings`, `find_availability` |
+| `--transcripts` | off | `get_transcript` |
+| `--browser` | detected | Path of the sign-in browser |
+| `--data-dir` | user data folder, `teams-mcp` | Cache and token |
+
+Connect a client to `http://127.0.0.1:40616/mcp` with the header `Authorization: Bearer <token>`.
+
+## Tools
+
+Read: `list_chats`, `list_channels`, `read_messages`, `recent_messages`, `search_messages`,
+`get_image`, `wait_for_event`, and with their flags `list_meetings`, `find_availability`,
+`get_transcript`.
+
+Writing (`write_message`, `add_reaction`, `create_meeting`) is switched off: the tools exist and
+refuse. Review of a draft needs a place to show it, and this build has none.
+
+## Where things are
+
+| What | Where (macOS) |
+|---|---|
+| Cache, MCP token | `~/Library/Application Support/teams-mcp/cache.sqlite3` |
+| Sign-in profile | `~/Library/Application Support/teams-mcp-chrome` |
+
+The cache is not encrypted; it relies on disk encryption. To sign out, stop the server and delete
+both.
+
+## Credits
+
+The crates `browser`, `session`, `graph`, `chatsvc`, `core`, `store` and `mcp` come from
+[rusty-teams](https://github.com/danieldaeschle/rusty-teams) by Daniel Däschle (MIT), at commit
+`d17ad4a`. See `NOTICE.md` for what was changed. `crates/teams-mcp` is new.

@@ -1,0 +1,25 @@
+[package]
+name = "teams-mcp"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "teams-mcp"
+path = "src/main.rs"
+
+[dependencies]
+browser.workspace = true
+chatsvc.workspace = true
+chrono.workspace = true
+clap.workspace = true
+directories.workspace = true
+graph.workspace = true
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "webp"] }
+log = "0.4"
+mcp.workspace = true
+session.workspace = true
+store.workspace = true
+teams-core.workspace = true
+tokio = { workspace = true, features = ["signal"] }
