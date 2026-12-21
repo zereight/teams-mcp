@@ -1,0 +1,37 @@
+@startuml
+!include style.iuml
+title teams-mcp: the parts
+left to right direction
+
+actor "Agent\n(Claude Code, Codex, pi)" as agent #FDE68A
+
+rectangle "Your computer" as local #F8FAFC {
+  rectangle "teams-mcp process (Rust)" as proc #EFF6FF {
+    rectangle "**MCP server**\n127.0.0.1:40616/mcp\nbearer token + allow-list" as mcp #BFDBFE
+    rectangle "**Sync engine**\nHTTPS + WebSocket" as sync #BFDBFE
+    rectangle "**Access tokens**\nmemory only" as tokens #DDD6FE
+    rectangle "**Writer**\nonly with --write" as writer #FED7AA
+  }
+  database "**cache.sqlite3**\nmessages, images,\nFTS5 search" as cache
+  rectangle "**Hidden browser**\nown profile,\nholds the sign-in" as browser #DDD6FE
+  rectangle "**macOS dialog**\nDiscard / Send" as dialog #FED7AA
+}
+
+cloud "Microsoft" as ms #F1F5F9 {
+  rectangle "Sign-in\nlogin.microsoftonline.com" as login #FFFFFF
+  rectangle "Teams chat service\n+ Graph" as chatsvc #FFFFFF
+  rectangle "Trouter\n(push socket)" as trouter #FFFFFF
+}
+
+agent --> mcp : "MCP over HTTP"
+mcp --> cache : "read"
+sync --> cache : "write"
+browser --> tokens : "hands over\ntokens"
+tokens --> sync
+browser --> login : "session"
+sync --> chatsvc : "fetch messages"
+trouter --> sync : "something\nchanged"
+mcp ..> writer : "draft"
+writer ..> dialog : "ask"
+writer ..> chatsvc : "send"
+@enduml

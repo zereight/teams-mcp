@@ -1,0 +1,30 @@
+@startuml
+!include style.iuml
+title 3. Keeping the cache in step
+left to right direction
+
+rectangle "Teams" as teams #F1F5F9 {
+  rectangle "Chat service" as chatsvc #FFFFFF
+  rectangle "Trouter\n(push socket)" as trouter #FFFFFF
+}
+
+rectangle "teams-mcp sync loops" as loops #EFF6FF {
+  rectangle "**Sidebar loop**\nlist of chats and channels\nevery 5 minutes" as sidebar #BFDBFE
+  rectangle "**Warm-up** (once)\nnewest messages of the\n40 most recent conversations" as warm #BFDBFE
+  rectangle "**Realtime loop**\nhears: conversation X changed,\nfetches the new messages of X" as realtime #BFDBFE
+  rectangle "**Announce loop**\ntells agents waiting in\nwait_for_event" as announce #FED7AA
+}
+
+database "**cache.sqlite3**" as cache
+actor "Agent" as agent #FDE68A
+
+chatsvc --> sidebar : "conversation list"
+chatsvc --> warm : "messages"
+trouter --> realtime : "push"
+chatsvc --> realtime : "messages"
+sidebar --> cache
+warm --> cache
+realtime --> cache
+cache --> announce : "messages\nchanged"
+announce --> agent : "event"
+@enduml

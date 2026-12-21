@@ -1,0 +1,15 @@
+@startuml
+!include style.iuml
+title 2. Borrowing a token
+participant "Rust\n(session)" as R
+participant "Teams page\nin the hidden browser" as P
+participant "Teams API\n(chat service, Graph)" as A
+
+R -> P : run script\nacquire(resource, scope)
+P -> P : read the page's own\nMSAL token cache
+P --> R : access token
+R -> R : keep in memory until\n2 min before expiry
+R -> A : HTTPS request + token
+A --> R : JSON
+note over P : no fresh token? the page renews it\nwith its refresh token, which never\nleaves the browser profile
+@enduml

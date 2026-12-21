@@ -1,0 +1,19 @@
+@startuml
+!include style.iuml
+title 1. Starting and signing in (first run)
+actor "You" as U
+participant "teams-mcp" as T
+participant "Browser\n(own profile)" as B
+participant "Microsoft\nsign-in" as M
+
+T -> T : start MCP server\non 127.0.0.1
+T -> B : open a visible window
+U -> B : sign in to Teams\n(password, MFA)
+B -> M : sign-in
+M --> B : session cookies\n+ token cache
+T -> B : poll every 2 s\nuntil Teams is ready
+T -> B : restart hidden (headless)
+note over T, B : later runs skip the window:\nthe browser starts hidden
+T -> B : ask for a token (step 2)
+T -> T : start syncing (step 3)
+@enduml

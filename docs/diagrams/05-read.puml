@@ -1,0 +1,15 @@
+@startuml
+!include style.iuml
+title 4. An agent reads
+actor "Agent" as G
+participant "MCP server" as S
+database "cache.sqlite3" as C
+
+G -> S : POST /mcp\ntools/call recent_messages\n+ bearer token
+S -> S : loopback host?\ntoken matches?
+S -> S : keep only conversations\nallowed by ~--chats / ~--channels
+S -> C : SQL query\n(FTS5 for search_messages)
+C --> S : rows
+S --> G : messages as JSON
+note over S, C : no request to Teams:\nthe answer comes from the cache
+@enduml

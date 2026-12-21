@@ -1,0 +1,39 @@
+skinparam dpi 140
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam roundCorner 12
+skinparam ArrowColor #475569
+skinparam ArrowFontColor #334155
+skinparam ArrowFontSize 12
+skinparam ArrowThickness 1.4
+skinparam TitleFontSize 17
+skinparam TitleFontColor #0F172A
+skinparam NoteBackgroundColor #FEF9C3
+skinparam NoteBorderColor #CA8A04
+skinparam rectangle {
+  BorderColor #64748B
+  FontColor #0F172A
+}
+skinparam database {
+  BorderColor #15803D
+  BackgroundColor #DCFCE7
+}
+skinparam sequence {
+  LifeLineBorderColor #94A3B8
+  ParticipantBorderColor #64748B
+  ParticipantBackgroundColor #E0F2FE
+  ParticipantFontStyle bold
+  ActorBorderColor #64748B
+  ActorBackgroundColor #FDE68A
+  BoxBorderColor #CBD5E1
+  DividerBackgroundColor #F1F5F9
+}
+skinparam activity {
+  BackgroundColor #E0F2FE
+  BorderColor #64748B
+  DiamondBackgroundColor #FEF3C7
+  DiamondBorderColor #CA8A04
+}
+hide footbox

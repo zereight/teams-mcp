@@ -1,0 +1,19 @@
+@startuml
+!include style.iuml
+title 5. An agent writes (--write)
+start
+:Agent calls **write_message**;
+:Stored as a draft;
+:macOS dialog shows\nwhere it goes and the text;
+:You click **Send**;
+:Markdown becomes Teams HTML,\nsent to the chat service;
+:Agent learns the outcome\nthrough **wait_for_event**;
+stop
+note right
+  Discard, Escape, closing the dialog
+  or 10 minutes without an answer
+  discard the draft.
+  Conversations in --write-direct
+  skip the dialog.
+end note
+@enduml
