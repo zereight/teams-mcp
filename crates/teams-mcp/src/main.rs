@@ -49,6 +49,8 @@ struct Arguments {
 enum Command {
     /// Sign in if needed, sync, and serve MCP until stopped (the default).
     Serve(ServeArguments),
+    /// List the installed browsers `--browser` can name.
+    Browsers,
     /// Print the bearer token an MCP client sends.
     Token {
         /// Replace the token with a new one first.
@@ -74,9 +76,10 @@ struct ServeArguments {
     /// Let agents read meeting transcripts.
     #[arg(long)]
     transcripts: bool,
-    /// The browser to sign in with. Default: an installed Chromium browser, else Firefox.
+    /// The browser to sign in with: a name from `teams-mcp browsers` ("chrome", "zen") or a
+    /// path. Default: an installed Chromium browser, else a Firefox-based one.
     #[arg(long)]
-    browser: Option<PathBuf>,
+    browser: Option<String>,
     /// The loopback port a Firefox-based sign-in browser is driven over.
     #[arg(long, default_value_t = DEFAULT_BROWSER_PORT)]
     browser_port: u16,
@@ -183,7 +186,7 @@ async fn serve(store: Arc<Store>, arguments: ServeArguments) -> BoxedResult<()> 
     );
 
     let config = host::config(&host::BrowserChoice {
-        executable: arguments.browser.clone(),
+        browser: arguments.browser.clone(),
         port: arguments.browser_port,
     })?;
     eprintln!("teams-mcp: sign-in browser profile {}", config.profile);
@@ -211,6 +214,12 @@ async fn serve(store: Arc<Store>, arguments: ServeArguments) -> BoxedResult<()> 
 async fn main() {
     let arguments = Arguments::parse();
     let result = async {
+        if matches!(arguments.command, Some(Command::Browsers)) {
+            for (name, engine, path) in host::installed() {
+                println!("{name}\t{engine}\t{}", path.display());
+            }
+            return Ok(());
+        }
         let store = open_store(arguments.data_dir)?;
         match arguments.command {
             Some(Command::Token { regenerate }) => {
@@ -222,6 +231,7 @@ async fn main() {
                 println!("{token}");
                 Ok(())
             }
+            Some(Command::Browsers) => Ok(()),
             Some(Command::Serve(serve_arguments)) => serve(store, serve_arguments).await,
             None => serve(store, ServeArguments::default()).await,
         }

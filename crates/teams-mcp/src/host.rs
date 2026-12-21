@@ -16,8 +16,8 @@ const HIDE_POLL: Duration = Duration::from_secs(2);
 const STABLE_POLLS: u32 = 2;
 
 pub struct BrowserChoice {
-    /// A browser executable to use instead of the detected one.
-    pub executable: Option<PathBuf>,
+    /// The browser to use instead of the detected one: a name as `installed` lists it, or a path.
+    pub browser: Option<String>,
     /// The loopback port a Firefox-based browser is driven over; Chromium uses a private pipe.
     pub port: u16,
 }
@@ -26,8 +26,8 @@ pub struct BrowserChoice {
 /// no open port), otherwise what the machine has, always on a profile of its own.
 pub fn config(choice: &BrowserChoice) -> Result<Config, browser::BrowserError> {
     let mut config = Config::detect()?;
-    if let Some(path) = &choice.executable {
-        config = config.with_executable(path.clone());
+    if let Some(wanted) = &choice.browser {
+        config = config.with_executable(resolve(wanted)?);
     } else if config.engine == Engine::Firefox
         && let Some(chromium) = browser::installed_browsers()
             .into_iter()
@@ -113,5 +113,46 @@ async fn supervise(browser: Browser) {
             BrowserEvent::Died => eprintln!("teams-mcp: the browser closed, restarting it"),
             BrowserEvent::Started | BrowserEvent::Restarted => {}
         }
+    }
+}
+
+/// The browsers this machine has that can hold the Teams session: name, engine, executable.
+pub fn installed() -> Vec<(String, &'static str, PathBuf)> {
+    browser::installed_browsers()
+        .into_iter()
+        .map(|installed| {
+            let engine = match installed.engine {
+                Engine::Chromium => "chromium",
+                Engine::Firefox => "firefox",
+            };
+            (installed.name, engine, installed.path)
+        })
+        .collect()
+}
+
+/// `wanted` as an executable: an existing path, else the one installed browser whose name
+/// contains it, ignoring case ("chrome", "zen").
+fn resolve(wanted: &str) -> Result<PathBuf, browser::BrowserError> {
+    let path = PathBuf::from(wanted);
+    if path.is_file() {
+        return Ok(path);
+    }
+    let needle = wanted.to_lowercase();
+    let matches: Vec<_> = installed()
+        .into_iter()
+        .filter(|(name, _, _)| name.to_lowercase().contains(&needle))
+        .collect();
+    match matches.as_slice() {
+        [(_, _, path)] => Ok(path.clone()),
+        [] => Err(browser::BrowserError::Environment(format!(
+            "no installed browser matches \"{wanted}\" (see: teams-mcp browsers)"
+        ))),
+        many => Err(browser::BrowserError::Environment(format!(
+            "\"{wanted}\" matches several browsers: {}",
+            many.iter()
+                .map(|(name, _, _)| name.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        ))),
     }
 }

@@ -36,6 +36,10 @@ Needs Rust 1.93+ and Chrome, Chromium, Edge, Brave, Firefox or Zen.
 # only some conversations (ids as list_chats / list_channels print them)
 ./target/release/teams-mcp serve --chats "19:abc@thread.v2" --channels none
 
+# browsers that can hold the Teams session, and picking one
+./target/release/teams-mcp browsers
+./target/release/teams-mcp serve --browser chrome --chats all --channels all
+
 # the bearer token MCP clients send
 ./target/release/teams-mcp token
 ```
@@ -46,8 +50,11 @@ Needs Rust 1.93+ and Chrome, Chromium, Edge, Brave, Firefox or Zen.
 | `--chats`, `--channels` | `none` | `all`, `none`, or ids separated by commas |
 | `--calendar` | off | `list_meetings`, `find_availability` |
 | `--transcripts` | off | `get_transcript` |
-| `--browser` | detected | Path of the sign-in browser |
+| `--browser` | a Chromium browser, else Firefox-based | Name from `teams-mcp browsers` (`chrome`, `zen`) or a path |
 | `--data-dir` | user data folder, `teams-mcp` | Cache and token |
+
+The sign-in browser always runs on a profile of its own, so your everyday browser and its
+default-browser role are left alone.
 
 Connect a client to `http://127.0.0.1:40616/mcp` with the header `Authorization: Bearer <token>`.
 

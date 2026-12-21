@@ -24,6 +24,7 @@ const NOTES_CONVERSATION: &str = "48:notes";
 
 pub async fn sidebar_loop(engine: Arc<SyncEngine>) {
     let mut warmed = false;
+    let mut retry = RESTART_MIN;
     loop {
         match engine.refresh_sidebar().await {
             Ok(summary) => {
@@ -36,8 +37,15 @@ pub async fn sidebar_loop(engine: Arc<SyncEngine>) {
                     warm(&engine).await;
                 }
             }
-            Err(error) => eprintln!("teams-mcp: sync failed: {error}"),
+            Err(error) => {
+                // Before the sign-in every sync fails: try again soon, not after the full interval.
+                eprintln!("teams-mcp: sync failed: {error}");
+                tokio::time::sleep(retry).await;
+                retry = (retry * 2).min(RESTART_MAX);
+                continue;
+            }
         }
+        retry = RESTART_MIN;
         tokio::time::sleep(SIDEBAR_EVERY).await;
     }
 }
@@ -135,7 +143,8 @@ pub async fn announce_loop(engine: Arc<SyncEngine>, hub: Arc<AgentHub>, store: A
             .entry(conversation_id.clone())
             .or_insert(started_at);
         loop {
-            let Ok(messages) = store.messages_after(&conversation_id, *watermark, NEW_MESSAGE_BATCH)
+            let Ok(messages) =
+                store.messages_after(&conversation_id, *watermark, NEW_MESSAGE_BATCH)
             else {
                 break;
             };
