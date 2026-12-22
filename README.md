@@ -9,6 +9,85 @@ tokens on disk.
 > Unofficial, not affiliated with Microsoft. It uses the same web APIs as the Teams web app, which
 > can change at any time. Check your organization's policy before using a work account.
 
+## Use it from an agent
+
+Three steps: start the server once, sign in once, then point your agent at it.
+
+**1. Start the server** (see [Build](#build) for the binary)
+
+```bash
+./target/release/teams-mcp serve --chats all --channels all
+```
+
+The first run opens a browser window: sign in to Teams there. The window closes by itself and
+later runs stay hidden. Leave the server running; agents talk to it at
+`http://127.0.0.1:40616/mcp`.
+
+**2. Check that it answers**
+
+```bash
+curl -s http://127.0.0.1:40616/healthz -o /dev/null -w '%{http_code}\n'   # 200
+```
+
+**3. Connect your agent**
+
+`teams-mcp token` prints the bearer token every client has to send.
+
+Claude Code:
+
+```bash
+claude mcp add --transport http --scope user teams-mcp http://127.0.0.1:40616/mcp \
+  --header "Authorization: Bearer $(./target/release/teams-mcp token)"
+```
+
+Codex CLI (reads the token from an environment variable, so export it in your shell profile):
+
+```bash
+export TEAMS_MCP_TOKEN="$(./target/release/teams-mcp token)"
+codex mcp add teams-mcp --url http://127.0.0.1:40616/mcp --bearer-token-env-var TEAMS_MCP_TOKEN
+```
+
+Any other client that speaks streamable HTTP MCP (Cursor, pi, ...) takes the same two values. Most
+read a JSON entry like this one:
+
+```json
+{
+  "mcpServers": {
+    "teams-mcp": {
+      "url": "http://127.0.0.1:40616/mcp",
+      "headers": { "Authorization": "Bearer PASTE_TOKEN_HERE" }
+    }
+  }
+}
+```
+
+**4. Ask**
+
+- "What did I miss in Teams since yesterday evening? Only what mentions me."
+- "Search Teams for the release checklist and summarize the latest thread."
+- "Read the last 30 messages of the Platform channel."
+
+The agent picks the tools itself; the ones it will reach for:
+
+| You want | Tool |
+|---|---|
+| Catch up across everything | `recent_messages` (`since`, `unread_only`) |
+| Find a conversation | `list_chats`, `list_channels` |
+| Read one conversation | `read_messages` |
+| Find a word or phrase | `search_messages` |
+| Look at a picture in a message | `get_image` |
+| Write or react (needs `--write`) | `write_message`, `add_reaction` |
+
+Good to know:
+
+- The agent sees only the conversations you allowed with `--chats` and `--channels`.
+- Answers come from the local cache: recent and active conversations are there, old history
+  nobody opened is not.
+- Writing is off until you start the server with `--write`, and then every message waits for your
+  click in a dialog. See [Writing](#writing).
+- `401` means the token is missing or wrong, `403` that the request did not come from this
+  computer. A connection error means the server is not running.
+
 ## How it works
 
 The short version: a hidden browser keeps you signed in, Rust talks to Teams with tokens borrowed
