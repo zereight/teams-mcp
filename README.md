@@ -272,9 +272,3 @@ reply is sent as a plain message), `create_meeting`, and the dialog outside macO
 
 The cache is not encrypted; it relies on disk encryption. To sign out, stop the server and delete
 both.
-
-## Credits
-
-The crates `browser`, `session`, `graph`, `chatsvc`, `core`, `store` and `mcp` come from
-[rusty-teams](https://github.com/danieldaeschle/rusty-teams) by Daniel Däschle (MIT), at commit
-`d17ad4a`. See `NOTICE.md` for what was changed. `crates/teams-mcp` is new.
