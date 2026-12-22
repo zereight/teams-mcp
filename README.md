@@ -11,7 +11,35 @@ tokens on disk.
 
 ## Use it from an agent
 
-Start the server once, sign in once, point your agent at it, then ask.
+Paste this into Claude Code, Codex, Cursor or any coding agent with a shell. It builds the server,
+starts it, and connects itself.
+
+```text
+Set up teams-mcp (https://github.com/zereight/teams-mcp) on this computer and connect yourself to it.
+
+1. Clone the repository if it is not here yet, then build it:
+   cargo build --release -p teams-mcp
+   (needs Rust 1.93+ and Chrome, Chromium, Edge, Brave, Firefox or Zen; tell me if one is missing)
+2. Start the server so it keeps running after this command returns, with its output in a log file:
+   ./target/release/teams-mcp serve --chats all --channels all
+   On the first run a browser window opens. Tell me to sign in to Teams there and wait for me.
+   Never ask for my password or type it yourself.
+3. Check http://127.0.0.1:40616/healthz returns 200.
+4. Get the bearer token with `./target/release/teams-mcp token`. Do not print it in the chat.
+5. Register the MCP server in your own configuration, for all my projects:
+   URL http://127.0.0.1:40616/mcp, header "Authorization: Bearer <token>", transport streamable HTTP.
+   Claude Code: claude mcp add --transport http --scope user teams-mcp <URL> --header "Authorization: Bearer <token>"
+   Codex CLI:   codex mcp add teams-mcp --url <URL> --bearer-token-env-var TEAMS_MCP_TOKEN
+                (and export TEAMS_MCP_TOKEN in my shell profile)
+6. Tell me if I have to restart you. Then call list_chats and show me five chat titles as proof.
+
+Leave writing off (no --write) unless I ask for it. Read the README's "Writing" section first if I do.
+```
+
+When it is done, the server runs on `127.0.0.1:40616` and your agent has the Teams tools.
+
+<details>
+<summary>Or set it up by hand</summary>
 
 **1. Start the server** (see [Build](#build) for the binary)
 
@@ -61,7 +89,9 @@ read a JSON entry like this one:
 }
 ```
 
-**4. Ask**
+</details>
+
+### Then ask
 
 - "What did I miss in Teams since yesterday evening? Only what mentions me."
 - "Search Teams for the release checklist and summarize the latest thread."
