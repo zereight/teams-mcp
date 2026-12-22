@@ -11,7 +11,7 @@ tokens on disk.
 
 ## Use it from an agent
 
-Three steps: start the server once, sign in once, then point your agent at it.
+Start the server once, sign in once, point your agent at it, then ask.
 
 **1. Start the server** (see [Build](#build) for the binary)
 
